@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>MooMIns</title>
+  <title>SIMILR</title>
 
   <link href="https://fonts.googleapis.com/css?family=Google+Sans|Noto+Sans|Castoro"
         rel="stylesheet">
@@ -145,6 +145,203 @@
       transform: scale(1.05);
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
     }
+
+    /* Comparison slider styles */
+    .compare-container {
+      position: relative;
+      width: 100%;
+      overflow: hidden;
+      border-radius: 8px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
+      cursor: pointer;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+      background: #fff;
+    }
+
+    .compare-container img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      pointer-events: none;
+    }
+
+    .compare-top {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 2;
+    }
+
+    .compare-top img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    /* Three-way triangular comparison */
+    .compare-tri {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 2;
+    }
+
+    .compare-tri img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    /* Center crosshair marker (subtle, no black bar) */
+    .compare-center {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      width: 0;
+      height: 0;
+      z-index: 6;
+      cursor: move;
+      pointer-events: none;
+    }
+
+    .compare-center::before,
+    .compare-center::after {
+      content: '';
+      position: absolute;
+      background: rgba(255, 255, 255, 0.9);
+      box-shadow: 0 0 4px rgba(0, 0, 0, 0.6);
+    }
+
+    .compare-center::before {
+      width: 2px;
+      height: 18px;
+      left: -1px;
+      top: -9px;
+    }
+
+    .compare-center::after {
+      width: 18px;
+      height: 2px;
+      left: -9px;
+      top: -1px;
+    }
+
+    .compare-divider {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: #fff;
+      box-shadow: 0 0 8px rgba(0, 0, 0, 0.5);
+      z-index: 3;
+      cursor: ew-resize;
+    }
+
+    .compare-handle {
+      position: absolute;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 4;
+      cursor: ew-resize;
+      color: #333;
+      font-size: 14px;
+    }
+
+    .compare-label {
+      position: absolute;
+      padding: 4px 10px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #fff;
+      background: rgba(0, 0, 0, 0.55);
+      z-index: 5;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
+    .compare-panel {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .compare-panel-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: #363636;
+      margin-bottom: 0.75rem;
+    }
+
+    /* Toggle menu styles */
+    .compare-toggle {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 1rem;
+    }
+
+    .compare-toggle button {
+      padding: 8px 20px;
+      border: 1px solid #ddd;
+      border-radius: 20px;
+      background: #fff;
+      color: #555;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .compare-toggle button:hover {
+      border-color: #aaa;
+      color: #333;
+    }
+
+    .compare-toggle button.active {
+      background: #3273dc;
+      border-color: #3273dc;
+      color: #fff;
+    }
+
+    /* Dataset dropdown styles */
+    .compare-toggle select {
+      padding: 8px 14px;
+      border: 1px solid #ddd;
+      border-radius: 20px;
+      background: #fff;
+      color: #555;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      outline: none;
+    }
+
+    .compare-toggle select:hover {
+      border-color: #aaa;
+      color: #333;
+    }
+
+    .compare-toggle select:focus {
+      border-color: #3273dc;
+    }
   </style>
 
   <script defer src="../Industrial_objects/static/js/fontawesome.all.min.js"></script>
@@ -173,6 +370,236 @@
       closeLightbox();
     }
   });
+
+  // Three-way pie comparison logic (120-degree sectors)
+  function initCompare(container) {
+    const triGt = container.querySelector('.compare-tri.gt');
+    const triSfd = container.querySelector('.compare-tri.sfd');
+    const triSimilr = container.querySelector('.compare-tri.similr');
+    const center = container.querySelector('.compare-center');
+    const labelGt = container.querySelector('.compare-label.gt');
+    const labelSfd = container.querySelector('.compare-label.sfd');
+    const labelSimilr = container.querySelector('.compare-label.similr');
+
+    // Center point in pixels
+    let cx = 0;
+    let cy = 0;
+
+    // Compute where a ray from the center at a given angle exits the rectangle
+    function rayExit(angleDeg) {
+      const W = container.clientWidth;
+      const H = container.clientHeight;
+      // Compass convention: 0 = up, 90 = right, 180 = down, 270 = left
+      const rad = angleDeg * Math.PI / 180;
+      const dx = Math.sin(rad);
+      const dy = -Math.cos(rad);
+      let t = Infinity;
+      if (dx > 0) t = Math.min(t, (W - cx) / dx);
+      if (dx < 0) t = Math.min(t, (0 - cx) / dx);
+      if (dy > 0) t = Math.min(t, (H - cy) / dy);
+      if (dy < 0) t = Math.min(t, (0 - cy) / dy);
+      return { x: cx + t * dx, y: cy + t * dy };
+    }
+
+    // Build a polygon for a sector from startAngle to endAngle (clockwise).
+    // The polygon follows the image boundary between the two ray exit points,
+    // so the corners are always included (edges never get cut off).
+    function sectorPolygon(startAngle, endAngle) {
+      const W = container.clientWidth;
+      const H = container.clientHeight;
+      const p1 = rayExit(startAngle);
+      const p2 = rayExit(endAngle);
+
+      // Boundary corners in clockwise order: TL, TR, BR, BL
+      const corners = [
+        { x: 0, y: 0 },
+        { x: W, y: 0 },
+        { x: W, y: H },
+        { x: 0, y: H }
+      ];
+
+      // Determine which edge an exit point lies on
+      // Edge i runs from corner i to corner (i+1)%4
+      function edgeIndex(p) {
+        if (p.y === 0) return 0; // top (TL-TR)
+        if (p.x === W) return 1; // right (TR-BR)
+        if (p.y === H) return 2; // bottom (BR-BL)
+        if (p.x === 0) return 3; // left (BL-TL)
+        return -1;
+      }
+
+      const e1 = edgeIndex(p1);
+      const e2 = edgeIndex(p2);
+
+      const poly = [{ x: cx, y: cy }, p1];
+
+      // Walk clockwise along the boundary from edge e1 to edge e2,
+      // adding the corners in between so the sector covers them
+      let i = (e1 + 1) % 4;
+      while (i !== (e2 + 1) % 4) {
+        poly.push(corners[i]);
+        i = (i + 1) % 4;
+      }
+
+      poly.push(p2);
+
+      return 'polygon(' + poly.map(function(p) { return p.x + 'px ' + p.y + 'px'; }).join(', ') + ')';
+    }
+
+    function applyClip() {
+      // Each compartment spans exactly 120 degrees when centered:
+      // GT: 0 to 120 deg (center 60)
+      triGt.style.clipPath = sectorPolygon(0, 120);
+      // SfD: 120 to 240 deg (center 180)
+      triSfd.style.clipPath = sectorPolygon(120, 240);
+      // SIMILR: 240 to 360 deg (center 300)
+      triSimilr.style.clipPath = sectorPolygon(240, 360);
+
+      // Center crosshair
+      center.style.left = cx + 'px';
+      center.style.top = cy + 'px';
+
+      // Place labels at the sector centers (60, 180, 300 deg)
+      const W = container.clientWidth;
+      const H = container.clientHeight;
+      const r = Math.min(W, H) * 0.28;
+      placeLabel(labelGt, 60, r);
+      placeLabel(labelSfd, 180, r);
+      placeLabel(labelSimilr, 300, r);
+    }
+
+    function placeLabel(el, angleDeg, r) {
+      const rad = angleDeg * Math.PI / 180;
+      const x = cx + r * Math.sin(rad);
+      const y = cy - r * Math.cos(rad);
+      el.style.left = x + 'px';
+      el.style.top = y + 'px';
+      el.style.transform = 'translate(-50%, -50%)';
+    }
+
+    function setCenter(clientX, clientY) {
+      const rect = container.getBoundingClientRect();
+      cx = Math.max(0, Math.min(rect.width, clientX - rect.left));
+      cy = Math.max(0, Math.min(rect.height, clientY - rect.top));
+      applyClip();
+    }
+
+    function onMove(e) {
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      setCenter(clientX, clientY);
+    }
+
+    function onStart(e) {
+      e.preventDefault();
+      onMove(e);
+      document.addEventListener('mousemove', onMove);
+      document.addEventListener('mouseup', onEnd);
+      document.addEventListener('touchmove', onMove);
+      document.addEventListener('touchend', onEnd);
+    }
+
+    function onEnd() {
+      document.removeEventListener('mousemove', onMove);
+      document.removeEventListener('mouseup', onEnd);
+      document.removeEventListener('touchmove', onMove);
+      document.removeEventListener('touchend', onEnd);
+    }
+
+    container.addEventListener('mousedown', onStart);
+    container.addEventListener('touchstart', onStart, { passive: false });
+
+    // Initialize at center
+    cx = container.clientWidth / 2;
+    cy = container.clientHeight / 2;
+    applyClip();
+  }
+
+  // Dataset configuration.
+  // To add a new dataset, add an entry here with the same folder structure.
+  // gtNormal is optional: if omitted, the RGB GT is used in normals mode.
+  const DATASETS = {
+    coffee: {
+      label: 'Coffee',
+      gt: 'images/coffee/coffee.png',
+      gtNormal: 'images/coffee/000_normal.png',
+      sfdRgb: 'images/coffee/mat_rgb_masked.png',
+      sfdNormal: 'images/coffee/mat_normal_masked.png',
+      similrRgb: 'images/coffee/iter7000_white.png',
+      similrNormal: 'images/coffee/iter7000_normal_marigold.png'
+    },
+    clock: {
+      label: 'Clock',
+      gt: 'images/clock/clock.png',
+      gtNormal: 'images/clock/000_normal.png',
+      sfdRgb: 'images/clock/mat_rgb_masked.png',
+      sfdNormal: 'images/clock/mat_normal_masked.png',
+      similrRgb: 'images/clock/iter7000_white.png',
+      similrNormal: 'images/clock/iter7000_normal_marigold.png'
+    }
+  };
+
+  let currentDataset = 'coffee';
+  let currentMode = 'rgb';
+
+  // Populate the dataset dropdown and initialize
+  document.addEventListener('DOMContentLoaded', function() {
+    document.querySelectorAll('.compare-container').forEach(initCompare);
+
+    const select = document.getElementById('dataset-select');
+    Object.keys(DATASETS).forEach(function(key) {
+      const opt = document.createElement('option');
+      opt.value = key;
+      opt.textContent = DATASETS[key].label;
+      select.appendChild(opt);
+    });
+    select.value = currentDataset;
+  });
+
+  // Switch the active dataset
+  function switchDataset(dataset) {
+    currentDataset = dataset;
+    applyImages();
+  }
+
+  // Toggle SfD and SIMILR between RGB and Normals
+  function switchCompare(mode) {
+    currentMode = mode;
+    // Update buttons
+    document.querySelectorAll('.compare-toggle button').forEach(function(btn) {
+      btn.classList.toggle('active', btn.dataset.mode === mode);
+    });
+    applyImages();
+  }
+
+  // Apply the current dataset + mode to the comparison images
+  function applyImages() {
+    const container = document.getElementById('compare-main');
+    const gtImg = container.querySelector('.compare-tri.gt img');
+    const sfdImg = container.querySelector('.compare-tri.sfd img');
+    const similrImg = container.querySelector('.compare-tri.similr img');
+    const title = document.getElementById('compare-title');
+    const inputRef = document.getElementById('input-ref');
+    const gtLabel = document.getElementById('label-gt');
+    const d = DATASETS[currentDataset];
+
+    if (currentMode === 'rgb') {
+      gtImg.src = d.gt;
+      sfdImg.src = d.sfdRgb;
+      similrImg.src = d.similrRgb;
+      title.textContent = 'RGB';
+      gtLabel.textContent = 'Input image';
+    } else {
+      gtImg.src = d.gtNormal || d.gt;
+      sfdImg.src = d.sfdNormal;
+      similrImg.src = d.similrNormal;
+      title.textContent = 'Normals';
+      gtLabel.textContent = 'GT';
+    }
+
+    // Update the input reference image
+    inputRef.src = d.gt;
+  }
 </script>
 </head>
 <body>
@@ -201,7 +628,7 @@
     <div class="container is-max-desktop">
       <div class="columns is-centered">
         <div class="column has-text-centered">
-          <h1 class="title is-1 publication-title">MooMIns</h1>
+          <h1 class="title is-1 publication-title">SIMILR</h1>
           <div class="is-size-5 publication-authors">
             <span class="author-block">
               <a href="https://www.ipf.kit.edu/english/staff_2304.php">Robert Langendörfer</a>,</span>
@@ -231,7 +658,7 @@
 
               <!-- Code Link. -->
               <span class="link-block">
-                <a href="https://github.com/Pimpilimpo/MooMIns.git"
+                <a href="https://github.com/Pimpilimpo/SIMILR.git"
                    class="external-link button is-normal is-rounded is-dark">
                   <span class="icon">
                       <i class="fab fa-github"></i>
@@ -249,34 +676,47 @@
 
 <section class="section">
   <div class="container is-max-desktop">
+    <!-- Abstract. -->
+    <div class="columns is-centered">
+      <div class="column is-full has-text-left">
+        <h2 class="title is-3 has-text-centered">Abstract</h2>
+        <div class="content has-text-justified">
+          <p>
+Joint 3D object reconstruction and 6D object pose estimation from a single image is an inherently ill-posed problem. In industrial settings, however, multiple instances of an object are often randomly arranged in bins, implicitly providing several views of the same object within a single image. We leverage this implicit multi-view geometry to jointly reconstruct the object in 3D and estimate the 6D pose of each visible object instance. To this end, we present SIMILR, a new Gaussian-Splatting (GS) <a href="#ref-1">[1]</a> based approach that inverts the original GS  formulation: instead of rendering a single scene from multiple cameras, we render multiple object instances from a single camera. Our method relies on an instance segmentation and subsequent Structure from Motion initialization. In contrast to learned monocular depth estimation, we perform true geometry-based reconstruction from image evidence, mitigating hallucinations caused by training data priors, which is crucial in industrial applications that require reliable and verifiable geometric measurements. We evaluate SIMILR on synthetic and real bin-picking scenarios, and demonstrate accurate reconstruction of previously unseen objects as well as reliable pose estimation of individual instances.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<section class="section">
+  <div class="container is-max-desktop">
     <!-- Figure with start.png above three ende images -->
     <div style="margin-top: 2rem;">
+       <h2 class="title is-3 has-text-centered">Task</h2>
       <!-- Top image (start.png) - centered -->
       <figure style="margin: 0 0 0.5rem 0; display: flex; flex-direction: column; align-items: center;">
         <div style="height: 260px; display: flex; align-items: center; justify-content: center;">
-          <img src="images/start.png" alt="Input image"
+          <img src="images/input.png" alt="Input image"
                style="max-height: 100%; width: auto; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.18); object-fit: contain; display: block;">
         </div>
-        <figcaption style="text-align: center; font-size: 13px; color: #555; margin-top: 6px;">Input image showing multiple object instances of the same object</figcaption>
+        <figcaption style="text-align: center; font-size: 13px; color: #555; margin-top: 6px;">Input multi-instance image</figcaption>
       </figure>
 
       <!-- Three arrows pointing down -->
       <div style="position: relative; height: 100px; margin-bottom: 0.5rem;">
         <!-- Left arrow (diagonal to left) -->
-        <div class="animate-arrow-1" style="position: absolute; left: 16.66%; top: 0;">
-          <div style="width: 2px; height: 95px; background: linear-gradient(to bottom, #888, #aaa); transform-origin: top center; transform: rotate(35deg);">
+        <div class="animate-arrow-1" style="position: absolute; left: 36.66%; top: 0;">
+          <div style="width: 2px; height: 95px; background: linear-gradient(to bottom, #888, #aaa); transform-origin: top center; transform: rotate(15deg);">
             <div style="position: absolute; bottom: -10px; left: -7px; width: 0; height: 0; border-left: 8px solid transparent; border-right: 8px solid transparent; border-top: 10px solid #888;"></div>
           </div>
         </div>
-        <!-- Center arrow (straight down) -->
-        <div class="animate-arrow-2" style="position: absolute; left: 50%; top: 0; transform: translateX(-50%);">
-          <div style="width: 2px; height: 70px; background: linear-gradient(to bottom, #888, #aaa);">
-            <div style="position: absolute; bottom: -10px; left: -7px; width: 0; height: 0; border-left: 8px solid transparent; border-right: 8px solid transparent; border-top: 10px solid #888;"></div>
-          </div>
-        </div>
+
         <!-- Right arrow (diagonal to right) -->
-        <div class="animate-arrow-3" style="position: absolute; right: 16.66%; top: 0;">
-          <div style="width: 2px; height: 95px; background: linear-gradient(to bottom, #888, #aaa); transform-origin: top center; transform: rotate(-35deg);">
+        <div class="animate-arrow-3" style="position: absolute; right: 36.66%; top: 0;">
+          <div style="width: 2px; height: 95px; background: linear-gradient(to bottom, #888, #aaa); transform-origin: top center; transform: rotate(-15deg);">
             <div style="position: absolute; bottom: -10px; left: -7px; width: 0; height: 0; border-left: 8px solid transparent; border-right: 8px solid transparent; border-top: 10px solid #888;"></div>
           </div>
         </div>
@@ -286,27 +726,20 @@
       <div style="display: flex; gap: 16px; justify-content: center; align-items: flex-start;">
         <figure class="animate-image-1" style="margin: 0; display: flex; flex-direction: column; align-items: center; flex: 1; max-width: 32%;">
           <div style="height: 260px; display: flex; align-items: center; justify-content: center;">
-            <img src="images/ende_1.png" alt="Reconstruction result 1"
+            <img src="images/output1.png" alt="Reconstruction result 1"
                  style="max-height: 100%; width: auto; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.18); object-fit: contain; display: block;">
           </div>
           <figcaption style="text-align: center; font-size: 13px; color: #555; margin-top: 6px;">Object poses</figcaption>
         </figure>
         
-        <figure class="animate-image-2" style="margin: 0; display: flex; flex-direction: column; align-items: center; flex: 1; max-width: 32%;">
-          <div style="height: 260px; display: flex; align-items: center; justify-content: center; background: transparent;">
-            <img src="images/ende_3.png" alt="Reconstruction result 2"
-                 style="max-height: 100%; width: auto; border-radius: 8px; object-fit: contain; display: block; background: transparent;"
-                                  referrerpolicy="no-referrer">
-          </div>
-          <figcaption style="text-align: center; font-size: 13px; color: #555; margin-top: 6px;">3D reconstruction</figcaption>
-        </figure>
+
         
         <figure class="animate-image-3" style="margin: 0; display: flex; flex-direction: column; align-items: center; flex: 1; max-width: 32%;">
           <div style="height: 260px; display: flex; align-items: center; justify-content: center;">
-            <img src="images/ende_2.png" alt="Reconstruction result 3"
+            <img src="images/output2.png" alt="Reconstruction result 3"
                  style="max-height: 100%; width: auto; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.18); object-fit: contain; display: block;">
           </div>
-          <figcaption style="text-align: center; font-size: 13px; color: #555; margin-top: 6px;">Instance segmentation</figcaption>
+          <figcaption style="text-align: center; font-size: 13px; color: #555; margin-top: 6px;">3D reconstruction</figcaption>
         </figure>
       </div>
     </div>
@@ -314,40 +747,13 @@
     <!-- Figure description -->
     <div style="margin-top: 1rem; padding: 1rem; background: #f5f5f5; border-radius: 8px; text-align: center;">
       <p style="font-size: 14px; color: #363636; line-height: 1.6;">
-       Visualization of the novel machine vision task. Given a multi-instance image, i.e.,
-a monocular image showing multiple instances of the same object from different perspectives
-(top),the task is to determine the 6D object poses (bottom left), along with the masks (bottom right) of all instances, and
-a 3D reconstruction of the canonical object (bottom middle). Images from the XYZ-IBD dataset <a href="#ref-3">[3]</a>.
+Visualization of the Single-Image Multi-Instance (SIMI) task. Given a multi-instance image, i.e., a single image showing multiple instances of the same object from different perspectives (top), the task is to determine the 6D object poses along with the masks (bottom left) of all instances, and a 3D reconstruction of the canonical object (bottom right). The multi-instance image shown is part of the XYZ-IBD dataset <a href="#ref-2">[2]</a>.
       </p>
     </div>
   </div>
 </section>
 
 
-<section class="section">
-  <div class="container is-max-desktop">
-    <!-- Abstract. -->
-    <div class="columns is-centered">
-      <div class="column is-full has-text-left">
-        <h2 class="title is-3 has-text-centered">Abstract</h2>
-        <div class="content has-text-justified">
-          <p>
-Simultaneous 3D reconstruction and 6D object pose estimation from a single monocular image is an inherently ill-posed problem. In industrial settings, however, multiple
-instances of an object are often randomly arranged in bins, implicitly providing several
-views of the same object within a single image. We show that this implicit multi-view geometry can be exploited to simultaneously reconstruct the object in 3D and estimate the
-6D pose of each visible object instance. We present MooMIns, a new Gaussian-splatting (GS)
-based approach <a href="#ref-5">[5]</a> that inverts the original GS formulation: instead of rendering a single scene from multiple cameras, we render multiple object instances from a
-single camera. Our method is initialized with SAM3 instance segmentation masks <a href="#ref-2">[2]</a> and a
-modified Structure from Motion (SfM) pipeline <a href="#ref-1">[1]</a>. In contrast to learned monocular depth
-estimation, we perform true geometry-based reconstruction from image evidence, avoiding hallucinations caused by training data priors. We evaluate MooMIns on synthetic and
-real bin-picking scenarios, and demonstrate accurate reconstruction of previously unseen
-objects as well as reliable pose estimation of individual instances
-          </p>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
 
 
 
@@ -358,25 +764,20 @@ objects as well as reliable pose estimation of individual instances
         <h2 class="title is-3 has-text-centered">Method</h2>
         <div class="content has-text-justified">
           <p>
-            MooMINS uses a GS-based approach. For higher 3D reconstruction quality, we use a 2D GS <a href="#ref-6">[6]</a> backbone, specifically Spherical Voronoi (SV) <a href="#ref-4">[4]</a>, which seperates illumination from geometry. The input for MooMIns consists merely of a single calibrated multi-instance image. Then, in a zero-shot manner, we output the 6D object poses of all instances, the instance segmentation masks, and a 3D reconstruction of the canonical object via iterative optimization of our modified GS pipeline. Our modified GS pipeline is initialized from SfM extrinsics and SAM3 instance segmentation masks.
-            As GS is designed for rendering a single scene from multiple cameras, but MooMIns only inputs a single image and should render multiple object instances, we invert the formulation. This approach has several advantages:
+            The multi-instance image is passed without any other priors to the initialization phase, which generates initial segmentation masks of the object instances in the image, an initial point cloud of the canonical object, and initial poses of the object instances. These initial values are subsequently refined within our reformulated GS pipeline, which is our core contribution. Conceptually, SIMILR places each object instance at its pose in 3D space and renders all instances at once in a global coordinate frame, while optimizing the geometry of a single canonical object. This allows to model occlusions and scene lighting correctly, while exploiting the maximum amount of data per iteration, which - as a byproduct - leads to a smoother convergence than conventional GS. For higher 3D reconstruction quality, we use a 2D GS <a href="#ref-3">[3]</a> backbone, specifically Spherical Voronoi (SV) <a href="#ref-4">[4]</a>, which seperates illumination from geometry.
           </p>
-          <ol style="margin-top: 0.5rem; margin-bottom: 0.5rem;">
-            <li>The global lighting is consistent throughout the scene, such that inter- and intra object reflections are better modeled.</li>
-            <li>Multiple or all instances can be rendered at the same time, which implicitly introduces multi-view constraints for a consistent geometry estimation.</li>
-            <li>In each iteration of our modified GS pipeline, we can use the entire image with all the information of all object instances, which in the end leads to a smooth convergence, whereas conventional GS considers a different image at each iteration containing only a subset of the scene information, which usually leads to an unstable convergence with strong fluctuations.</li>
-          </ol>
+
         </div>
 
         <!-- Method Figure -->
-        <div style="margin-top: 2rem;">
+        <div id="fig-method" style="margin-top: 2rem;">
           <div style="display: flex; gap: 16px; justify-content: center; align-items: flex-start;">
             <figure style="margin: 0; display: flex; flex-direction: column; align-items: center; flex: 1; max-width: 32%;">
               <div style="height: 260px; display: flex; align-items: center; justify-content: center;">
                 <img src="images/normal_gs.png" alt="Normal GS"
                      style="max-height: 100%; width: auto; border-radius: 8px;  object-fit: contain; display: block;background: transparent;">
               </div>
-              <figcaption style="text-align: center; font-size: 13px; color: #555; margin-top: 6px;">Standard GS</figcaption>
+              <figcaption style="text-align: center; font-size: 13px; color: #555; margin-top: 6px;">Conventional GS</figcaption>
             </figure>
             
             
@@ -385,7 +786,7 @@ objects as well as reliable pose estimation of individual instances
                 <img src="images/our_case.png" alt="Our method"
                      style="max-height: 100%; width: auto; border-radius: 8px;  object-fit: contain; display: block;background: transparent;">
               </div>
-              <figcaption style="text-align: center; font-size: 13px; color: #555; margin-top: 6px;">MooMIns (Ours)</figcaption>
+              <figcaption style="text-align: center; font-size: 13px; color: #555; margin-top: 6px;">SIMILR (Ours)</figcaption>
             </figure>
           </div>
         </div>
@@ -393,7 +794,7 @@ objects as well as reliable pose estimation of individual instances
         <!-- Figure description -->
         <div style="margin-top: 1rem; padding: 1rem; background: #f5f5f5; border-radius: 8px; text-align: center;">
           <p style="font-size: 14px; color: #363636; line-height: 1.6;">
-            Comparison of scene composition between standard GS (left) and our modified GS pipeline (right). Instead of rendering a single scene from a different camera each iteration, we render multiple object instances, which all share the same geometry and render them from the same camera each iteration.
+            Comparison of scene composition between conventional GS (left) and our reformulated GS pipeline (right). Instead of rendering a single scene from a different camera each iteration, we render multiple object instances, which all share the same geometry and render them from the same camera each iteration.
             Geometry updates are performed on the canonical object, which is then transformed to the individual object instance poses by using the optimizable 6D object poses.
           </p>
         </div>
@@ -416,51 +817,51 @@ objects as well as reliable pose estimation of individual instances
         
         <!-- Results Figure -->
         <div style="margin-top: 2rem;">
-          <div style="display: flex; gap: 16px; justify-content: center; align-items: flex-start;">
-            <figure style="margin: 0; display: flex; flex-direction: column; align-items: center; flex: 1; max-width: 32%;">
-              <div style="height: 260px; display: flex; align-items: center; justify-content: center;">
-                <img src="images/000004_000000.png" alt="Input image"
-                     class="gallery-image"
-                     style="max-height: 100%; width: auto; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.18); object-fit: contain; display: block;"
-                     onclick="openLightbox('images/000004_000000.png', 'Input image')">
+ We evaluate SIMILR on the Dup dataset <a href="#ref-5">[5]</a> in a zero shot manner and compare against SfD <a href="#ref-5">[5]</a>. For fairness reasons, we use the same initialization, and replace the monocular normal estimator of SfD with Marigold V2. We refer to the modified version of SfD as SfD*. Qualitative results are shown in the interactive comparison below. For more results, please refer to the <a href="https://arxiv.org/abs/2606.14389">paper</a>.
+
+
+          <!-- Interactive three-way comparison panel -->
+          <div class="compare-panel">
+            <div class="compare-panel-title" id="compare-title">RGB</div>
+            <div style="width: 100%; max-width: 70vh;">
+            <div id="compare-main" class="compare-container" style="aspect-ratio: 1 / 1;">
+              <!-- GT: 0 to 120 deg (center 60) -->
+              <div class="compare-tri gt">
+                <img src="images/coffee/coffee.png" alt="GT">
               </div>
-              <figcaption style="text-align: center; font-size: 13px; color: #555; margin-top: 6px;">Input image</figcaption>
-            </figure>
-            
-            <figure style="margin: 0; display: flex; flex-direction: column; align-items: center; flex: 1; max-width: 32%;">
-              <div style="height: 260px; display: flex; align-items: center; justify-content: center;">
-                <img src="images/full_render2.png" alt="Full render"
-                     class="gallery-image"
-                     style="max-height: 100%; width: auto; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.18); object-fit: contain; display: block;"
-                     onclick="openLightbox('images/full_render2.png', 'Novel view synthesis')">
+              <!-- SfD: 120 to 240 deg (center 180) -->
+              <div class="compare-tri sfd">
+                <img src="images/coffee/mat_rgb_masked.png" alt="SfD">
               </div>
-              <figcaption style="text-align: center; font-size: 13px; color: #555; margin-top: 6px;">Rendered Image</figcaption>
-            </figure>
-            
-            <figure style="margin: 0; display: flex; flex-direction: column; align-items: center; flex: 1; max-width: 32%;">
-              <div style="height: 260px; display: flex; align-items: center; justify-content: center;">
-                <img src="images/mesh2.png" alt="Mesh reconstruction"
-                     class="gallery-image"
-                     style="max-height: 100%; width: auto; border-radius: 8px; background: transparent; object-fit: contain; display: block;"
-                     onclick="openLightbox('images/mesh2.png', 'Mesh reconstruction')">
+              <!-- SIMILR: 240 to 360 deg (center 300) -->
+              <div class="compare-tri similr">
+                <img src="images/coffee/iter7000_white.png" alt="SIMILR">
               </div>
-              <figcaption style="text-align: center; font-size: 13px; color: #555; margin-top: 6px;">3D reconstruction mesh</figcaption>
-            </figure>
+              <!-- Center crosshair -->
+              <div class="compare-center"></div>
+              <!-- Labels (positioned by JS at 60, 180, 300 deg) -->
+              <div class="compare-label gt" id="label-gt">Input image</div>
+              <div class="compare-label sfd">SfD</div>
+              <div class="compare-label similr">SIMILR</div>
+            </div>
+            </div>
+
+            <!-- Toggle menu -->
+            <div class="compare-toggle">
+              <select id="dataset-select" onchange="switchDataset(this.value)"></select>
+              <button data-mode="rgb" class="active" onclick="switchCompare('rgb')">RGB</button>
+              <button data-mode="normals" onclick="switchCompare('normals')">Normals</button>
+            </div>
           </div>
         </div>
                 <!-- Figure description -->
     <div style="margin-top: 1rem; padding: 1rem; background: #f5f5f5; border-radius: 8px; text-align: center;">
       <p style="font-size: 14px; color: #363636; line-height: 1.6;">
-        We show qualitative results of MooMIns on a real multi-instance image (left). The final masked and rendered image (middle) consists of multiple object instances with shared geometry. The 3D reconstruction mesh (right) is generated by extracting the mesh of the canonical object.
+        Qualitative comparison of SIMILR (top left) against SfD* (bottom) and the input RGB image (top right). Drag the center to inspect differences. Switch to normals to compare with the GT normals.
       </p>
     </div>
         
-        <!-- Additional text block -->
-        <div style="margin-top: 1rem;">
-          <p>
-For more results, please refer to the <a href="https://arxiv.org/abs/2606.14389">paper</a>.
-          </p>
-        </div>
+
           </div>
         </div>
 
@@ -479,8 +880,8 @@ For more results, please refer to the <a href="https://arxiv.org/abs/2606.14389"
 <section class="section" id="BibTeX">
   <div class="container is-max-desktop content">
     <h2 class="title  is-3 has-text-centered">BibTeX</h2>
-    <pre><code>@misc{langendörfer2026moominsmonocular3d,
-      title={MooMIns -- Monocular 3D Reconstruction and Object Pose Estimation from Multiple Instances}, 
+    <pre><code>@misc{langendörfer2026similrsingleimagemultiinstancejoint,
+      title={SIMILR: Single-Image Multi-Instance Joint 3D Object Reconstruction and Pose Estimation Leveraging Recurrence}, 
       author={Robert Langendörfer and Markus Hillemann and Markus Ulrich},
       year={2026},
       eprint={2606.14389},
@@ -497,17 +898,18 @@ For more results, please refer to the <a href="https://arxiv.org/abs/2606.14389"
       <h2 class="title is-3 has-text-centered" style="margin-bottom: 1rem;">References</h2>
       <div class="content">
       <ol class="references-list">
+
         <li id="ref-1">
           <span class="ref-num">[1]</span>
-          <span>J. L. Sch&ouml;nberger and J.-M. Frahm, &ldquo;Structure-from-Motion Revisited,&rdquo; in <em>Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition (CVPR)</em>, pp. 4104&ndash;4113, 2016.</span>
+          <span>B. Kerbl et al., &ldquo;3D Gaussian Splatting for Real-Time Radiance Field Rendering,&rdquo; <em>ACM Transactions on Graphics</em>, vol. 42, no. 4, p. 139, 2023.</span>
         </li>
         <li id="ref-2">
           <span class="ref-num">[2]</span>
-          <span>N. Carion et al., &ldquo;SAM 3: Segment Anything with Concepts,&rdquo; <em>arXiv preprint arXiv:2511.16719</em>, 2025.</span>
+          <span>J. Huang et al., &ldquo;XYZ-IBD: A High-Precision Bin-Picking Dataset for Object 6D Pose Estimation Capturing Real-World Industrial Complexity,&rdquo; <em>arXiv preprint arXiv:2506.00599</em>, 2025.</span>
         </li>
         <li id="ref-3">
           <span class="ref-num">[3]</span>
-          <span>J. Huang et al., &ldquo;XYZ-IBD: A High-Precision Bin-Picking Dataset for Object 6D Pose Estimation Capturing Real-World Industrial Complexity,&rdquo; <em>arXiv preprint arXiv:2506.00599</em>, 2025.</span>
+          <span>B. Huang et al., &ldquo;2D Gaussian Splatting for Geometrically Accurate Radiance Fields,&rdquo; in <em>ACM SIGGRAPH 2024 Conference Papers</em>, pp. 1&ndash;11, 2024.</span>
         </li>
         <li id="ref-4">
           <span class="ref-num">[4]</span>
@@ -515,11 +917,7 @@ For more results, please refer to the <a href="https://arxiv.org/abs/2606.14389"
         </li>
         <li id="ref-5">
           <span class="ref-num">[5]</span>
-          <span>B. Kerbl et al., &ldquo;3D Gaussian Splatting for Real-Time Radiance Field Rendering,&rdquo; <em>ACM Transactions on Graphics</em>, vol. 42, no. 4, p. 139, 2023.</span>
-        </li>
-        <li id="ref-6">
-          <span class="ref-num">[6]</span>
-          <span>B. Huang et al., &ldquo;2D Gaussian Splatting for Geometrically Accurate Radiance Fields,&rdquo; in <em>ACM SIGGRAPH 2024 Conference Papers</em>, pp. 1&ndash;11, 2024.</span>
+          <span>T. Cheng, W.-C. Ma, K. Guan, A. Torralba, and S. Wang, &ldquo;Structure from Duplicates: Neural Inverse Graphics from a Pile of Objects,&rdquo; in <em>Advances in Neural Information Processing Systems</em>, A. Oh, T. Naumann, A. Globerson, K. Saenko, M. Hardt, and S. Levine, Eds., Curran Associates, Inc., 2023, pp. 17195&ndash;17207. doi: 10.52202/075280-0752.</span>
         </li>
       </ol>
       </div>
